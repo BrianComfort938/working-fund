@@ -46,7 +46,7 @@
   const CURRENCY = cfg.CURRENCY || "XOF";
   const MISSION_NAMES = { east: "East", south: "South", north: "North" };
   const MISSIONS = Object.keys(MISSION_NAMES);
-  const titleCase = (m) => MISSION_NAMES[m] || "East";
+  const titleCase = (m) => MISSION_NAMES[m] || "";
   const SECOND_RECEIPT = { wave: "Wave receipt", orange: "Orange Money receipt" };
   const METHOD_LABELS = { cash: "Cash", wave: "Wave", orange: "Orange Money" };
 
@@ -79,6 +79,7 @@
   let signatureIsDefault = false;
   let openSignaturePad = function () {};
   let mission = "";
+  let saving = false;
   let lastPosition = null;
   let geoWatchId = null;
 
@@ -89,25 +90,47 @@
   const outboxKey  = (m) => "workingfund_outbox_" + (m || mission);
   const recentKey  = (m) => "workingfund_recent_" + (m || mission);
 
+  // No default mission: a phone that has never chosen one must choose before it
+  // can save. Defaulting to East silently filed other missions' transactions there.
   function currentMission() {
     const saved = localStorage.getItem("workingfund_mission");
-    if (MISSIONS.indexOf(saved) !== -1) return saved;
-    return MISSIONS.indexOf(cfg.DEFAULT_MISSION) !== -1 ? cfg.DEFAULT_MISSION : "east";
+    return MISSIONS.indexOf(saved) !== -1 ? saved : "";
   }
   function wireMission() {
     document.querySelectorAll("#missionRow .seg").forEach((b) =>
-      b.addEventListener("click", () => setMission(b.dataset.mission)));
+      b.addEventListener("click", () => {
+        if (saving) { toast("Wait for the save to finish", "err"); return; }
+        setMission(b.dataset.mission);
+      }));
+    // The mission is remembered per phone, so a tab left open (or restored from
+    // the background) must follow a switch made in another tab, not keep posting
+    // to the mission it had when it was opened.
+    const adoptSaved = () => {
+      const saved = currentMission();
+      if (!saved || saved === mission || saving) return;
+      setMission(saved);
+      toast("Mission is now " + titleCase(saved) + " (changed in another tab)", "ok");
+    };
+    window.addEventListener("storage", (e) => { if (e.key === "workingfund_mission") adoptSaved(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) adoptSaved(); });
+  }
+  function renderSubmitLabel() {
+    $("submitBtn").textContent = mission ? "Save to " + titleCase(mission) : "Save transaction";
   }
   function setMission(m) {
-    if (MISSIONS.indexOf(m) === -1) m = "east";
+    if (MISSIONS.indexOf(m) === -1) m = "";
     mission = m;
-    localStorage.setItem("workingfund_mission", m);
+    if (m) localStorage.setItem("workingfund_mission", m);
     document.querySelectorAll("#missionRow .seg").forEach((x) =>
       x.setAttribute("aria-pressed", String(x.dataset.mission === m)));
-    $("waveMissionTag").textContent = "(" + titleCase(m) + ")";
-    $("recentMissionTag").textContent = "(" + titleCase(m) + ")";
+    const tag = m ? "(" + titleCase(m) + ")" : "";
+    $("waveMissionTag").textContent = tag;
+    $("recentMissionTag").textContent = tag;
     const cur = $("missionCurrent");
-    if (cur) cur.textContent = titleCase(m);
+    if (cur) cur.textContent = m ? titleCase(m) : "Not set";
+    $("missionField").classList.toggle("needs-choice", !m);
+    $("missionHint").classList.toggle("hidden", !!m);
+    renderSubmitLabel();
     // Each mission has its own chart of accounts, so the picker and whatever is
     // already selected both have to follow the switch.
     buildAccountCombo();
@@ -281,7 +304,7 @@
     $("description").value = p.description || "";
     if (p.amount) setAmount(p.amount); else setAmount(0);
     if (p.method) selectMethod(p.method);
-    if (missingAccount) toast(`Applied: ${p.label}. ${titleCase(mission)} has no matching account, pick one.`, "err");
+    if (missingAccount) toast(`Applied: ${p.label}. ${titleCase(mission) || "This mission"} has no matching account, pick one.`, "err");
     else toast("Applied: " + p.label, "ok");
   }
 
@@ -685,6 +708,7 @@
   }
 
   async function loadWaveBalance() {
+    if (!mission) { renderWaveBalance(null); return; }
     const localRaw = localStorage.getItem(balanceKey());
     if (localRaw != null && localRaw !== "") { renderWaveBalance(parseInt(localRaw, 10)); return; }
     let val = null;
@@ -926,7 +950,11 @@
     $("txForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const err = validate();
-      if (err) { toast(err, "err"); return; }
+      if (err) {
+        toast(err, "err");
+        if (!mission) $("missionField").scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
       if (!signature) {
         const d = findDefaultSignature($("beneficiary").value);
         if (d && d.sig) { signature = d.sig; signatureIsDefault = true; }
@@ -940,14 +968,20 @@
         signature, location: lastPosition, zoneFund: zoneFund || null, zoneFundPdf: zoneFundPdf || "",
         clientCreatedAt: new Date().toISOString(), logged: false
       };
-      const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "Saving...";
-      try { await postTransaction(tx); toast(`Saved to cloud (${titleCase(mission)})`, "ok"); }
-      catch (_) { const ob = loadOutbox(); ob.push(tx); saveOutbox(ob); toast("Saved offline, will sync later", "ok"); }
-      pushRecent(tx); renderRecent();
-      pushHistory(tx);
-      if (method === "wave") await saveWaveBalance(currentWave() - tx.amount);
-      resetForm();
-      btn.disabled = false; btn.textContent = "Save transaction";
+      // Lock the mission until the save is done, so the recent list, outbox and
+      // Wave balance below are booked to the same mission the server receives.
+      const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "Saving..."; saving = true;
+      try {
+        try { await postTransaction(tx); toast(`Saved to cloud (${titleCase(mission)})`, "ok"); }
+        catch (_) { const ob = loadOutbox(); ob.push(tx); saveOutbox(ob); toast("Saved offline, will sync later", "ok"); }
+        pushRecent(tx); renderRecent();
+        pushHistory(tx);
+        if (method === "wave") await saveWaveBalance(currentWave() - tx.amount);
+        resetForm();
+      } finally {
+        saving = false;
+        btn.disabled = false; renderSubmitLabel();
+      }
     });
     $("syncBtn").addEventListener("click", () => syncOutbox(false));
   }

@@ -375,6 +375,9 @@ optgroup { font-style: normal; }
 .mission-chev { color: var(--muted); flex: none; transition: transform .15s ease; }
 .mission-card.open .mission-chev { transform: rotate(180deg); }
 .mission-seg { margin: 0 14px 14px; }
+.form-mission .mission-seg { margin: 0; }
+.form-mission.needs-choice .mission-seg { border-color: var(--danger); }
+.form-mission.needs-choice .mission-current { color: var(--danger); }
 
 :root[data-theme="dark"] .card { box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
 :root[data-theme="dark"] .ac-panel,
