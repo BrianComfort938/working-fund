@@ -18,6 +18,17 @@
 <body>
   <main>
     <form id="txForm" class="card" autocomplete="off" novalidate>
+      <div class="field form-mission" id="missionField">
+        <span class="field-label">Mission <span class="mission-current" id="missionCurrent">Not set</span></span>
+        <div class="segmented mission-seg" id="missionRow" role="group" aria-label="Mission">
+          <button type="button" class="seg" data-mission="east">East</button>
+          <button type="button" class="seg" data-mission="south">South</button>
+          <button type="button" class="seg" data-mission="north">North</button>
+        </div>
+        <p class="hint mission-hint hidden" id="missionHint">Choose the mission this phone records for.
+          It is remembered on this phone.</p>
+      </div>
+
       <div class="field">
         <div class="presets-head">
           <span class="field-label">Quick presets</span>
@@ -160,15 +171,6 @@
           stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
       </summary>
       <div class="settings-body">
-        <div class="set-mission">
-          <span class="field-label">Mission <span class="mission-current" id="missionCurrent">East</span></span>
-          <div class="segmented mission-seg" id="missionRow" role="group" aria-label="Mission">
-            <button type="button" class="seg" data-mission="east">East</button>
-            <button type="button" class="seg" data-mission="south">South</button>
-            <button type="button" class="seg" data-mission="north">North</button>
-          </div>
-        </div>
-
         <div class="presets-head">
           <span class="field-label">Default signatures</span>
           <button type="button" id="openSigLib" class="link-btn">Manage</button>
