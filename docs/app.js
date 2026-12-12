@@ -287,6 +287,7 @@
   }
   function presetSummary(p) {
     const parts = [];
+    if (p.beneficiary) parts.push(p.beneficiary);
     if (p.accountCode) parts.push(p.accountCode + " " + acctLabel(p.accountCode, acctName(p.accountCode)));
     if (p.amount) parts.push(groupDigits(p.amount) + " " + CURRENCY);
     if (p.method) parts.push(METHOD_LABELS[p.method] || p.method);
@@ -301,6 +302,7 @@
       if (pCode) setAccount(pCode);
       else { setAccount(""); missingAccount = true; }
     }
+    if (p.beneficiary) { $("beneficiary").value = p.beneficiary; maybeApplyDefaultSignature(); }
     $("description").value = p.description || "";
     if (p.amount) setAmount(p.amount); else setAmount(0);
     if (p.method) selectMethod(p.method);
@@ -332,6 +334,7 @@
   function openPresetModal() {
     buildPresetAccountSelect();
     $("pName").value = "";
+    $("pBeneficiary").value = $("beneficiary").value.trim();
     $("pAccount").value = selectedAccount || "";
     $("pDesc").value = $("description").value.trim();
     const a = amountValue();
@@ -359,6 +362,7 @@
       const preset = {
         id: "p_" + Math.abs(hashStr(label + ":" + Date.now())).toString(36),
         label,
+        beneficiary: $("pBeneficiary").value.trim(),
         accountCode: $("pAccount").value || "",
         description: $("pDesc").value.trim(),
         amount: isNaN(amt) ? 0 : amt,

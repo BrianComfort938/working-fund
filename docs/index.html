@@ -205,8 +205,9 @@
   <div id="presetModal" class="modal hidden">
     <div class="modal-card">
       <div class="modal-head"><h2>Presets</h2></div>
-      <p class="hint">A preset fills the account, description, amount and method.
-        Beneficiary, receipts and signature are never filled by a preset.</p>
+      <p class="hint">A preset fills the account, description, amount and method,
+        and the beneficiary if you set one (for example SODECI or CIE).
+        Receipts and signature are never filled by a preset.</p>
 
       <div id="presetManageList" class="preset-manage"></div>
 
@@ -214,6 +215,10 @@
         <div class="field">
           <span class="field-label">Preset name</span>
           <input id="pName" type="text" placeholder="e.g. Office rent">
+        </div>
+        <div class="field">
+          <span class="field-label">Beneficiary</span>
+          <input id="pBeneficiary" type="text" placeholder="Optional, e.g. SODECI" autocomplete="off">
         </div>
         <div class="field">
           <span class="field-label">Account</span>

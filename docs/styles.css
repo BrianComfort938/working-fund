@@ -334,8 +334,9 @@ optgroup { font-style: normal; }
 .modal-card {
   background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 16px; width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px;
-  box-shadow: 0 10px 40px rgba(20, 33, 42, .4);
+  box-shadow: 0 10px 40px rgba(20, 33, 42, .4); max-height: 100%; overflow-y: auto;
 }
+.modal-card > * { flex-shrink: 0; }
 .modal-head { border-bottom: 1px solid var(--border); padding-bottom: 9px; }
 .modal-head h2 { margin: 0; font-size: 15px; font-weight: 500; }
 .modal-actions { display: flex; gap: 8px; align-items: center; }
