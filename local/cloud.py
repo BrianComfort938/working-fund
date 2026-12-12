@@ -45,8 +45,10 @@ def _connect():
 
 
 def fetch_all(mission=None):
-    """Every cloud transaction (optionally by mission), or None on any problem.
+    """Every cloud transaction still waiting for review (optionally by mission),
+    or None on any problem.
 
+    Documents marked logged (approved in the desktop Finance App) are left out.
     Never raises: a connection failure is recorded in _conn_error and reported by
     demo_reason(), and the caller falls back to demo data.
     """
@@ -55,7 +57,7 @@ def fetch_all(mission=None):
         return None
     try:
         col = _connect()
-        query = {}
+        query = {"logged": {"$ne": True}}
         if mission in ("east", "south", "north"):
             query["mission"] = mission
         docs = list(col.find(query).sort("createdAt", 1))

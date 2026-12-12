@@ -72,15 +72,22 @@ def _zone_pdf_bytes(t):
         t["zoneFundPdf"] = "data:application/pdf;base64," + base64.b64encode(pdf).decode("ascii")
     return pdf
 
+def _doc_mission(doc):
+    # Documents from the first portal version have no mission and belong to East.
+    # Any other unknown value is left out, never shown (and rejected) as East.
+    m = doc.get("mission")
+    if m is None:
+        return "east"
+    return m if m in MISSIONS else None
+
 def _to_view(doc):
     rid = str(doc.get("_id") or doc.get("id") or "")
     recorded = doc.get("createdAt") or doc.get("clientCreatedAt") or doc.get("recordedAt")
     if isinstance(recorded, datetime):
         recorded = recorded.isoformat()
-    m = doc.get("mission", "east")
     return {
         "id": rid,
-        "mission": m if m in MISSIONS else "east",
+        "mission": _doc_mission(doc),
         "beneficiary": doc.get("beneficiary", ""),
         "accountCode": doc.get("accountCode", ""),
         "accountName": doc.get("accountName", ""),
@@ -97,20 +104,23 @@ def _to_view(doc):
         "zoneFundPdf": _pdf_to_data_url(doc.get("zoneFundPdf")),
     }
 
+def _views(docs):
+    return [_to_view(d) for d in docs if _doc_mission(d)]
+
 def load_queue():
     docs = cloud.fetch_all()
     if docs is None:
         import demo_data
         docs = demo_data.SAMPLES
         app.logger.info("No MONGODB_URI, running in DEMO mode with sample data.")
-    STATE["all"] = [_to_view(d) for d in docs]
+    STATE["all"] = _views(docs)
 
 def reload_queue():
     docs = cloud.fetch_all()
     if docs is None:
         return False
     handled = STATE["handled"]
-    STATE["all"] = [v for v in (_to_view(d) for d in docs) if v["id"] not in handled]
+    STATE["all"] = [v for v in _views(docs) if v["id"] not in handled]
     return True
 
 def _find(tx_id):
