@@ -1,7 +1,7 @@
 const { Binary } = require("mongodb");
 const { getDb } = require("./_lib/db");
 const { withCors, readBody } = require("./_lib/cors");
-const { isMission, normMission } = require("./_lib/missions");
+const { isMission } = require("./_lib/missions");
 
 const SHEET_ID_RE = /^[A-Za-z0-9_-]{20,}$/;
 
@@ -51,8 +51,11 @@ module.exports = async (req, res) => {
 
     if (req.method === "POST") {
       const body = readBody(req);
+      if (!isMission(body.mission)) {
+        return res.status(400).json({ error: "mission must be east, south or north" });
+      }
       const doc = {
-        mission: normMission(body.mission),
+        mission: body.mission,
         beneficiary: body.beneficiary || "",
         accountCode: body.accountCode || "",
         accountName: body.accountName || "",
