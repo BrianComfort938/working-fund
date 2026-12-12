@@ -325,11 +325,44 @@
     </div>
   </div>
 
+  <div id="scanModal" class="scan-modal hidden" role="dialog" aria-modal="true" aria-label="Scan receipt">
+    <div id="scanStage" class="scan-stage">
+      <canvas id="scanView" class="scan-view"></canvas>
+      <svg id="scanOverlay" class="scan-overlay" aria-hidden="true">
+        <path id="scanShade" class="scan-shade"></path>
+        <polygon id="scanQuad" class="scan-quad"></polygon>
+      </svg>
+      <div class="scan-handle"></div>
+      <div class="scan-handle"></div>
+      <div class="scan-handle"></div>
+      <div class="scan-handle"></div>
+      <canvas id="scanLoupe" class="scan-loupe hidden"></canvas>
+    </div>
+    <div class="scan-bar">
+      <p class="hint scan-hint" id="scanHint"></p>
+      <div class="scan-tools">
+        <button type="button" class="btn" id="scanRotate">Rotate</button>
+        <div class="segmented" id="scanModeRow" role="group" aria-label="Scan mode">
+          <button type="button" class="seg" data-mode="scan" aria-pressed="true">Scan</button>
+          <button type="button" class="seg" data-mode="color" aria-pressed="false">Color</button>
+        </div>
+        <button type="button" class="btn" id="scanOriginal">Original</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="scanCancel">Cancel</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn primary" id="scanUse">Use</button>
+      </div>
+    </div>
+  </div>
+
   <script src="config.js">
 </script>
   <script src="accounts.js">
 </script>
   <script src="zones.js">
+</script>
+  <script src="scanner.js">
 </script>
   <script src="app.js">
 </script>

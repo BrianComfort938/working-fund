@@ -300,6 +300,8 @@ optgroup { font-style: normal; }
   margin-top: 5px; font-size: 12px; color: var(--muted);
 }
 .preview .remove { color: var(--danger); background: none; border: none; cursor: pointer; font-size: 12px; }
+.preview .meta-actions { display: flex; gap: 4px; }
+.preview .adjust { color: var(--blue); background: none; border: none; cursor: pointer; font-size: 12px; font-weight: 500; }
 
 .sig-preview {
   border: 1px solid var(--border-strong); border-radius: var(--radius);
@@ -349,6 +351,42 @@ optgroup { font-style: normal; }
   border: 1px solid var(--border-strong); border-radius: var(--radius);
 }
 .sig-canvas-wrap canvas { width: 100%; height: 100%; touch-action: none; display: block; cursor: crosshair; }
+
+.scan-modal {
+  position: fixed; inset: 0; z-index: 110; display: flex; flex-direction: column;
+  background: #0b1014; padding-top: env(safe-area-inset-top);
+  touch-action: none; overscroll-behavior: contain; user-select: none; -webkit-user-select: none;
+}
+.scan-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.scan-view, .scan-overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scan-overlay { pointer-events: none; }
+.scan-shade { fill: rgba(0, 0, 0, .5); fill-rule: evenodd; }
+.scan-quad { fill: none; stroke: #4ea8d8; stroke-width: 2; stroke-linejoin: round; }
+.scan-handle {
+  position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  pointer-events: none;
+}
+.scan-handle::after {
+  content: ""; position: absolute; inset: 10px; border-radius: 50%;
+  background: rgba(78, 168, 216, .35); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .6);
+}
+.scan-handle.active::after { background: rgba(78, 168, 216, .75); }
+.scan-loupe {
+  position: absolute; top: 12px; left: 12px; width: 112px; height: 112px; border-radius: 50%;
+  border: 3px solid #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .6); background: #000; pointer-events: none;
+}
+.scan-loupe.right { left: auto; right: 12px; }
+.scan-bar {
+  background: var(--panel); border-top: 1px solid var(--border);
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.scan-bar > * { width: 100%; max-width: 560px; }
+.scan-hint { min-height: 1.3em; text-align: center; }
+.scan-tools { display: flex; gap: 8px; align-items: stretch; }
+.scan-tools .segmented { flex: 1; }
+.scan-bar .modal-actions .btn { min-width: 96px; }
+.scan-bar .btn:disabled, .scan-bar .seg:disabled { opacity: .55; cursor: default; }
 
 .settings-card { display: block; padding: 0; gap: 0; }
 .settings-summary {

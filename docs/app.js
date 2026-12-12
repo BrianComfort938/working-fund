@@ -520,20 +520,36 @@
   const kbOf = (dataUrl) => Math.round((dataUrl.length * 0.75) / 1024);
   function wirePhoto(inputs, previewId, setter) {
     const preview = $(previewId);
-    function show(dataUrl) {
+    function show(dataUrl, file) {
       setter(dataUrl);
+      const adjust = window.ReceiptScanner ? `<button type="button" class="adjust">Adjust</button>` : "";
       preview.innerHTML = `<img src="${dataUrl}" alt="receipt">` +
-        `<div class="meta"><span>${kbOf(dataUrl)} KB</span><button type="button" class="remove">Remove</button></div>`;
+        `<div class="meta"><span>${kbOf(dataUrl)} KB</span>` +
+        `<span class="meta-actions">${adjust}<button type="button" class="remove">Remove</button></span></div>`;
       preview.classList.remove("hidden");
       preview.querySelector(".remove").addEventListener("click", () => {
         setter(""); preview.innerHTML = ""; preview.classList.add("hidden");
       });
+      if (adjust) preview.querySelector(".adjust").addEventListener("click", () => pick(file));
+    }
+    // The scanner resolves null on Cancel and "original" to keep the photo as it is.
+    async function pick(file) {
+      let out = "original", scanFailed = false;
+      if (window.ReceiptScanner) {
+        try { out = await window.ReceiptScanner.scan(file); }
+        catch (_) { scanFailed = true; }
+      }
+      if (out === null) return;
+      if (!scanFailed && out !== "original") { show(out, file); return; }
+      try {
+        show(await compressImage(file, 1100, 0.55), file);
+        if (scanFailed) toast("Could not scan, used the photo as it is", "err");
+      } catch (_) { toast("Could not read that image", "err"); }
     }
     inputs.forEach((inp) => inp.addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      try { show(await compressImage(file, 1100, 0.55)); }
-      catch (_) { toast("Could not read that image", "err"); }
+      await pick(file);
       e.target.value = "";
     }));
   }
